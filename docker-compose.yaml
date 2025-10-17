@@ -1,0 +1,61 @@
+services:
+  vaultwarden:
+    image: ghcr.io/dani-garcia/vaultwarden:latest
+    container_name: vaultwarden
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: mysql://$MARIADB_USER:$MARIADB_PASSWORD@mariadb/$MARIADB_DATABASE
+      ROCKET_ADDRESS: "::"
+    volumes:
+      - vaultwarden-data:/data
+    ports:
+      - "[::1]:8200:80"
+    networks:
+      - net
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    logging:
+      driver: none
+    restart: unless-stopped
+
+  mariadb:
+    image: mariadb:11.8
+    container_name: vaultwarden-mariadb
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    env_file:
+      - .env
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - net
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mariadb-admin ping -h 127.0.0.1 -u root -p"$MARIADB_ROOT_PASSWORD"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging:
+      driver: none
+    restart: unless-stopped
+
+volumes:
+  vaultwarden-data:
+    driver: local
+  mysql-data:
+    driver: local
+
+networks:
+  net:
+    enable_ipv6: true
+    ipam:
+      driver: default
+      config:
+        - subnet: $DOCKER_IPV6_SUBNET
+          gateway: $DOCKER_IPV6_GATEWAY
+          ip_range: $DOCKER_IPV6_IPRANGE
