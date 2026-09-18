@@ -10,9 +10,10 @@ services:
     volumes:
       - vaultwarden-data:/data
     ports:
-      - "[::1]:8200:80"
+      - "[::]:8200:80"
     networks:
-      - net
+      docker_net:
+        ipv6_address: 2400:8901:e003:4810::a
     depends_on:
       mariadb:
         condition: service_healthy
@@ -31,7 +32,7 @@ services:
     volumes:
       - mysql-data:/var/lib/mysql
     networks:
-      - net
+      docker_net:
     healthcheck:
       test:
         - CMD-SHELL
@@ -51,11 +52,6 @@ volumes:
     driver: local
 
 networks:
-  net:
-    enable_ipv6: true
-    ipam:
-      driver: default
-      config:
-        - subnet: $DOCKER_IPV6_SUBNET
-          gateway: $DOCKER_IPV6_GATEWAY
-          ip_range: $DOCKER_IPV6_IPRANGE
+  docker_net:
+    external: true
+    name: docker_net
